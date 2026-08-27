@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Injected into every project in the solution via /p:ForceImportBeforeCppTargets.
+  The foobar2000 SDK projects expect WTL on the include path; it is not part of
+  Visual Studio, so it lives in wtl\ next to this file.
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <IncludePath>$(MSBuildThisFileDirectory)wtl\lib\native\include;$(IncludePath)</IncludePath>
+  </PropertyGroup>
+</Project>

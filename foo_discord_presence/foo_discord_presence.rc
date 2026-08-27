@@ -1,0 +1,40 @@
+#include "resource.h"
+#include "winres.h"
+
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+#pragma code_page(1252)
+
+IDD_PREFERENCES DIALOGEX 0, 0, 332, 258
+STYLE DS_SETFONT | WS_CHILD
+FONT 8, "Microsoft Sans Serif", 400, 0, 0x0
+BEGIN
+    CONTROL         "Show what I am playing on my Discord profile",IDC_ENABLED,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,7,200,10
+    CONTROL         "Show album art (looks the cover up online by artist and album)",IDC_SHOWART,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,22,220,10
+
+    LTEXT           "Activity type:",IDC_STATIC,7,42,70,8
+    COMBOBOX        IDC_ACTIVITYTYPE,80,40,110,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "While paused:",IDC_STATIC,7,60,70,8
+    COMBOBOX        IDC_PAUSEMODE,80,58,110,60,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+
+    GROUPBOX        "Text (title formatting)",IDC_STATIC,7,80,318,124
+
+    LTEXT           "Line 1:",IDC_STATIC,15,96,40,8
+    EDITTEXT        IDC_DETAILS,60,94,257,13,ES_AUTOHSCROLL
+    LTEXT           "Line 2:",IDC_STATIC,15,114,40,8
+    EDITTEXT        IDC_STATE,60,112,257,13,ES_AUTOHSCROLL
+    LTEXT           "Cover tooltip:",IDC_STATIC,15,132,44,8
+    EDITTEXT        IDC_LARGETEXT,60,130,257,13,ES_AUTOHSCROLL
+    LTEXT           "Quality:",IDC_STATIC,15,150,40,8
+    EDITTEXT        IDC_QUALITY,60,148,257,13,ES_AUTOHSCROLL
+
+    LTEXT           "The quality line is shown on the badge tooltip and appended to the cover tooltip.",
+                    IDC_STATIC,15,167,300,8
+    PUSHBUTTON      "Title formatting help",IDC_TFHELP,15,180,90,14
+
+    LTEXT           "Discord application ID:",IDC_STATIC,7,214,80,8
+    EDITTEXT        IDC_APPID,90,212,120,13,ES_AUTOHSCROLL | ES_NUMBER
+    LTEXT           "The name and default icons on your profile come from this Discord application.",
+                    IDC_STATIC,7,232,318,8
+END

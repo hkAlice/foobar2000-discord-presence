@@ -1,0 +1,16 @@
+# Build output
+/build/
+/x64/
+*.user
+*.aps
+*.ilk
+*.pdb
+
+# Dependencies fetched by bootstrap.ps1
+/sdk/
+/wtl/
+/SDK.7z
+/wtl.nupkg
+
+# Local scratch
+/backup/
