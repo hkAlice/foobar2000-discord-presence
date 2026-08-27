@@ -4,6 +4,11 @@ A foobar2000 component that publishes what you are playing to your Discord
 profile: track title, artist, a live progress bar, the audio quality, and the
 album cover.
 
+![A Discord activity card reading "Listening to foobar2000", showing the album
+cover for Facelift, the track Man in the Box by Alice in Chains, a quality line
+reading FLAC 24-bit, 3022 kbps, 96 kHz, stereo, and a progress bar at 00:06 of
+04:46](docs/presence.png)
+
 Built against the foobar2000 SDK (2025-03-07) for foobar2000 v2 x64.
 
 ## Install
@@ -22,7 +27,7 @@ installed, disable it first, otherwise the two overwrite each other's presence.
 | Line 1 (`details`) | `%title%` |
 | Line 2 (`state`) | `%artist%` |
 | Progress bar | Real elapsed / total time, driven by activity timestamps |
-| Cover tooltip | `%album%` plus the quality string |
+| Line 3 | `%album%` plus the quality string. Shown inline under the `Listening to` activity type, on the cover tooltip otherwise |
 | Badge tooltip | Codec, bit depth, bitrate, sample rate, channels |
 | Big image | Album cover (see below) |
 | Small badge | Playing / paused icon |
