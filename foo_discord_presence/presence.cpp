@@ -44,8 +44,12 @@ struct Snapshot {
     std::string artist;
     std::string album;
     std::string title;
-    double position = 0.0;
-    double length = 0.0;
+    // Wall clock seconds, fixed when the snapshot is taken rather than when it is
+    // sent. Deriving these at send time would restart Discord's progress bar on
+    // every resend, because a later "now" minus the same stale position moves the
+    // start forward. endEpoch is 0 for a stream with no known length.
+    int64_t startEpoch = 0;
+    int64_t endEpoch = 0;
 };
 
 class PresenceService {
@@ -212,13 +216,14 @@ private:
 
         // Timestamps drive Discord's own progress bar, so a playing track needs no
         // periodic updates. A paused track gets none, which freezes the bar.
-        if (!track.paused) {
-            const int64_t now = static_cast<int64_t>(time(nullptr));
-            const int64_t start = now - static_cast<int64_t>(track.position);
-            out += ",\"timestamps\":{\"start\":" + std::to_string(start);
-            if (track.length > 0.0) {
+        // These are copied verbatim from the snapshot so that rebuilding an
+        // unchanged state produces byte-identical JSON, which the caller's
+        // dedupe then drops instead of resending and restarting the bar.
+        if (!track.paused && track.startEpoch != 0) {
+            out += ",\"timestamps\":{\"start\":" + std::to_string(track.startEpoch);
+            if (track.endEpoch != 0) {
                 // Streams report no length; those get an elapsed counter only.
-                out += ",\"end\":" + std::to_string(start + static_cast<int64_t>(track.length));
+                out += ",\"end\":" + std::to_string(track.endEpoch);
             }
             out += "}";
         }
@@ -293,9 +298,15 @@ public:
 
         out.active = true;
         out.paused = playback->is_paused();
-        out.position = playback->playback_get_position();
-        out.length = playback->playback_get_length_ex();
-        if (out.length < 0.0) out.length = 0.0;
+        const double position = playback->playback_get_position();
+        double length = playback->playback_get_length_ex();
+        if (length < 0.0) length = 0.0;
+
+        // Anchor the bar to the wall clock at the moment the position is read.
+        const int64_t anchor = static_cast<int64_t>(time(nullptr)) -
+                               static_cast<int64_t>(position);
+        out.startEpoch = anchor;
+        out.endEpoch = length > 0.0 ? anchor + static_cast<int64_t>(length) : 0;
 
         out.details = format(playback, m_details);
         out.state = format(playback, m_state);

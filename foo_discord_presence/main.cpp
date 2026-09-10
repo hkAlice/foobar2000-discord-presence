@@ -2,7 +2,7 @@
 
 DECLARE_COMPONENT_VERSION(
     "Discord Rich Presence (now playing)",
-    "1.0.0",
+    "1.0.1",
     "Shows the currently playing foobar2000 track on your Discord profile:\n"
     "title, artist, a live progress bar, audio quality and album art.\n"
     "\n"
