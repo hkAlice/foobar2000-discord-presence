@@ -2,6 +2,7 @@
 #include "presence_worker.h"
 #include <atomic>
 #include <iostream>
+#include <map>
 #include <stdexcept>
 #include <vector>
 
@@ -157,6 +158,10 @@ public:
         std::unique_lock<std::mutex> lock(mutex);
         return changed.wait_for(lock, timeout, [&] { return writes.size() >= count; });
     }
+    bool wait_activity(const std::string& activity, std::chrono::milliseconds timeout = 2s) {
+        std::unique_lock<std::mutex> lock(mutex);
+        return changed.wait_for(lock, timeout, [&] { return !writes.empty() && writes.back().activity == activity; });
+    }
     void wait_polls(size_t count) {
         std::unique_lock<std::mutex> lock(mutex);
         CHECK(changed.wait_for(lock, 2s, [&] { return polls >= count; }));
@@ -170,6 +175,135 @@ private:
     std::string currentApp;
     std::vector<Write> writes;
 };
+
+class ArtworkGate {
+public:
+    std::string lookup(const Snapshot& track, const PresenceWorker::Cancelled& cancelled) {
+        std::unique_lock<std::mutex> lock(mutex);
+        ++requests[track.title];
+        changed.notify_all();
+        while (results.count(track.title) == 0 && !cancelled()) changed.wait_for(lock, 5ms);
+        // Deliberately return a URL even on cancellation to exercise stale-result rejection.
+        return cancelled() ? "https://example/STALE.jpg" : results.at(track.title);
+    }
+    void complete(const char* title, const char* url) {
+        std::lock_guard<std::mutex> lock(mutex);
+        results[title] = url;
+        changed.notify_all();
+    }
+    void wait(const char* title, unsigned count = 1) {
+        std::unique_lock<std::mutex> lock(mutex);
+        CHECK(changed.wait_for(lock, 2s, [&] { return requests[title] >= count; }));
+    }
+private:
+    std::mutex mutex;
+    std::condition_variable changed;
+    std::map<std::string, unsigned> requests;
+    std::map<std::string, std::string> results;
+};
+
+void artwork_transitions() {
+    FakeTransport transport;
+    ArtworkGate art;
+    art.complete("Old", "https://example/old.jpg");
+    PresenceWorker worker(transport, [&](const Snapshot& track, const PresenceWorker::Cancelled& cancelled) {
+        return art.lookup(track, cancelled);
+    }, {}, {10ms, 30ms, 5ms, 500ms});
+    worker.start();
+    auto cfg = settings();
+    worker.post(playing("Old"), cfg);
+    CHECK(transport.wait_activity(activity_json(make_activity_view(playing("Old"), cfg, "https://example/old.jpg"))));
+    auto count = transport.copy().size();
+
+    worker.post(playing("New"), cfg);
+    art.wait("New");
+    CHECK(!transport.wait(count + 1, 80ms)); // Old title and cover stay together while loading.
+    art.complete("New", "https://example/new.jpg");
+    CHECK(transport.wait_activity(activity_json(make_activity_view(playing("New"), cfg, "https://example/new.jpg"))));
+    CHECK(transport.copy().size() == ++count); // Metadata and cover arrive in one update.
+
+    worker.post(playing("Missing"), cfg);
+    art.wait("Missing");
+    CHECK(!transport.wait(count + 1, 50ms));
+    art.complete("Missing", "");
+    CHECK(transport.wait_activity(activity_json(make_activity_view(playing("Missing"), cfg)), 300ms));
+    CHECK(transport.copy().size() == ++count); // A miss releases immediately, without waiting for the deadline.
+
+    worker.post(playing("Slow"), cfg);
+    art.wait("Slow");
+    CHECK(!transport.wait(count + 1, 80ms));
+    CHECK(transport.wait_activity(activity_json(make_activity_view(playing("Slow"), cfg)), 1s));
+    CHECK(transport.copy().size() == ++count); // A stalled request eventually falls back.
+    auto paused = playing("Slow");
+    paused.paused = true;
+    worker.post(paused, cfg);
+    CHECK(transport.wait_activity(activity_json(make_activity_view(paused, cfg)), 200ms));
+    CHECK(transport.copy().size() == ++count); // Updates to the published track do not wait again.
+    art.complete("Slow", "https://example/late.jpg");
+    CHECK(transport.wait_activity(activity_json(make_activity_view(paused, cfg, "https://example/late.jpg"))));
+    CHECK(transport.copy().size() == ++count);
+
+    worker.post(playing("Skipped"), cfg);
+    art.wait("Skipped");
+    worker.post(playing("Latest"), cfg);
+    art.wait("Latest");
+    CHECK(!transport.wait(count + 1, 80ms));
+    art.complete("Latest", "https://example/latest.jpg");
+    CHECK(transport.wait_activity(activity_json(make_activity_view(playing("Latest"), cfg, "https://example/latest.jpg"))));
+    CHECK(transport.copy().size() == ++count);
+    for (const auto& write : transport.copy()) {
+        CHECK(!write.activity.empty()); // No clear between eligible tracks.
+        CHECK(write.activity.find("Skipped") == std::string::npos);
+        CHECK(write.activity.find("STALE") == std::string::npos);
+    }
+
+    cfg.showArt = false;
+    worker.post(playing("Offline"), cfg);
+    CHECK(transport.wait_activity(activity_json(make_activity_view(playing("Offline"), cfg)), 200ms));
+    worker.stop();
+}
+
+void clearing_during_transition() {
+    FakeTransport transport;
+    ArtworkGate art;
+    art.complete("Old", "https://example/old.jpg");
+    PresenceWorker worker(transport, [&](const Snapshot& track, const PresenceWorker::Cancelled& cancelled) {
+        return art.lookup(track, cancelled);
+    }, {}, {10ms, 30ms, 5ms, 5s});
+    worker.start();
+    const auto cfg = settings();
+    unsigned pendingRequests = 0;
+    for (const auto reason : {Visibility::stopped, Visibility::excluded, Visibility::skip,
+                              Visibility::paused, Visibility::disabled}) {
+        worker.post(playing("Old"), cfg);
+        CHECK(transport.wait_activity(activity_json(make_activity_view(playing("Old"), cfg, "https://example/old.jpg"))));
+        const auto count = transport.copy().size();
+        worker.post(playing("Pending"), cfg);
+        art.wait("Pending", ++pendingRequests);
+        CHECK(!transport.wait(count + 1, 30ms));
+        auto hidden = playing("Private");
+        auto hiddenSettings = cfg;
+        if (reason == Visibility::paused) {
+            hidden.paused = true;
+            hiddenSettings.pauseMode = pause_clear;
+        } else if (reason == Visibility::disabled) {
+            hiddenSettings.enabled = false;
+        } else {
+            hidden.visibility = reason;
+            hidden.active = false;
+        }
+        worker.post(hidden, hiddenSettings);
+        CHECK(transport.wait(count + 1, 200ms));
+        CHECK(transport.copy().back().activity.empty());
+        CHECK(!transport.wait(count + 2, 50ms)); // A cancelled lookup cannot restore any activity.
+    }
+    for (const auto& write : transport.copy()) {
+        CHECK(write.activity.find("Private") == std::string::npos);
+        CHECK(write.activity.find("Pending") == std::string::npos);
+        CHECK(write.activity.find("STALE") == std::string::npos);
+    }
+    worker.stop();
+}
 
 void clearing_during_artwork() {
     FakeTransport transport;
@@ -300,6 +434,8 @@ int main() {
     try {
         filters(); std::cout << "PASS folder rules\n";
         presentation(); std::cout << "PASS activity presentation\n";
+        artwork_transitions(); std::cout << "PASS artwork swap, miss, timeout, rapid skips, offline artwork\n";
+        clearing_during_transition(); std::cout << "PASS stop, filters, pause, disable during track transition\n";
         clearing_during_artwork(); std::cout << "PASS clear during artwork / stale result\n";
         worker_transitions(); std::cout << "PASS pause, disable, app ID, reconnect, dedupe\n";
         rapid_return_to_same_track(); std::cout << "PASS allowed -> hidden -> same track\n";

@@ -35,6 +35,9 @@ The activity heading and compact status use the artist's name. The default
 text fields show title, artist, and album, with quality appended to the cover
 text.
 
+Between tracks, the current card stays visible for up to 3 seconds while
+the cover loads. Stopping or playing a filtered track clears status immediately.
+
 The default application ID is **`507982587416018945`**
 
 Optionally, create a new Discord app ID: [Discord Developer Portal](https://discord.com/developers/applications)

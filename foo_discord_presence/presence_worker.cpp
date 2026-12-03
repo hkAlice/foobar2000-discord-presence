@@ -42,6 +42,8 @@ void PresenceWorker::post(const Snapshot& track, const PresenceSettings& setting
             m_artUrl.clear();
             ++m_artToken;
             m_artPending = !key.empty();
+            m_artReady = key.empty();
+            m_artDeadline = std::chrono::steady_clock::now() + m_timing.artworkWait;
         }
     }
     m_wake.notify_all();
@@ -85,6 +87,8 @@ void PresenceWorker::run_artwork() {
             // Even A -> blocked -> A invalidates the first A request.
             if (!m_running || token != m_artToken) continue;
             m_artUrl = std::move(url);
+            m_artReady = true; // A completed miss also releases the next track.
+            ++m_revision;
             m_changed = true;
         }
         m_wake.notify_all();
@@ -94,12 +98,14 @@ void PresenceWorker::run_artwork() {
 void PresenceWorker::run() {
     using Clock = std::chrono::steady_clock;
     Clock::time_point lastAttempt{}, lastSend{};
-    std::string connectedApp, attemptedApp, lastSent;
+    std::string connectedApp, attemptedApp, lastSent, lastTrackKey;
     bool haveSent = false;
     for (;;) {
         Snapshot track;
         PresenceSettings settings;
         std::string art;
+        bool artReady;
+        Clock::time_point artDeadline;
         uint64_t revision;
         {
             std::unique_lock<std::mutex> lock(m_mutex);
@@ -108,6 +114,8 @@ void PresenceWorker::run() {
             track = m_latest;
             settings = m_settings;
             art = m_artUrl;
+            artReady = m_artReady;
+            artDeadline = m_artDeadline;
             revision = m_revision;
             m_status = m_transport.status();
             m_changed = false;
@@ -130,6 +138,11 @@ void PresenceWorker::run() {
             lastSend = {};
             haveSent = false;
         }
+        const std::string trackKey = visible ? artwork_key(track) : std::string();
+        // Keep an existing card intact until the next track's cover is ready.
+        // Startup and hidden states never wait; slow lookups get a bounded grace.
+        if (visible && haveSent && !lastSent.empty() && trackKey != lastTrackKey &&
+            !artReady && Clock::now() < artDeadline) continue;
         const std::string activity = activity_json(make_activity_view(track, settings, art));
         if (haveSent && activity == lastSent) {
             if (!settings.enabled) m_transport.close();
@@ -145,6 +158,7 @@ void PresenceWorker::run() {
             if (m_transport.set_activity(activity)) {
                 lastSend = Clock::now();
                 lastSent = activity;
+                lastTrackKey = trackKey;
                 haveSent = true;
                 if (m_log) m_log(activity.empty() ? "cleared" : "sent " + activity);
             }

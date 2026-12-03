@@ -1,5 +1,6 @@
 # Build output
 /build/
+/dist/
 /x64/
 /Win32/
 /Release/

@@ -121,7 +121,11 @@ public:
                flag_on_playback_seek | flag_on_playback_dynamic_info_track | flag_on_playback_edited;
     }
     void on_playback_new_track(metadb_handle_ptr) override { push_current_state(); }
-    void on_playback_stop(play_control::t_stop_reason) override { push_current_state(); }
+    void on_playback_stop(play_control::t_stop_reason reason) override {
+        // A skip briefly stops playback before the next track is opened.
+        // Its new-track callback will apply filtering before publishing anything.
+        if (reason != play_control::stop_reason_starting_another) push_current_state();
+    }
     void on_playback_pause(bool) override { push_current_state(); }
     void on_playback_seek(double) override { push_current_state(); }
     void on_playback_edited(metadb_handle_ptr) override { push_current_state(); }

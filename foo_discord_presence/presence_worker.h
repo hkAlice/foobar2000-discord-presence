@@ -27,6 +27,7 @@ public:
     using Logger = std::function<void(const std::string&)>;
     struct Timing {
         std::chrono::milliseconds update{2500}, reconnect{15000}, poll{250};
+        std::chrono::milliseconds artworkWait{3000};
     };
 
     PresenceWorker(PresenceTransport& transport, Lookup lookup, Logger logger, Timing timing);
@@ -47,11 +48,12 @@ private:
     mutable std::mutex m_mutex;
     std::condition_variable m_wake, m_artWake;
     std::thread m_thread, m_artThread;
-    bool m_running = false, m_changed = false, m_artPending = false;
+    bool m_running = false, m_changed = false, m_artPending = false, m_artReady = true;
     uint64_t m_revision = 0, m_artToken = 0;
     Snapshot m_latest;
     PresenceSettings m_settings;
     std::string m_artKey, m_artUrl;
+    std::chrono::steady_clock::time_point m_artDeadline{};
     std::string m_status = "Not connected";
 };
 
