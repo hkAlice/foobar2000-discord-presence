@@ -46,7 +46,7 @@ when album is missing) to iTunes Search, falling back to Deezer, then cached.
 
 ## Build
 
-Requires Visual Studio 2022/2026 with C++ and ATL:
+Requires Visual Studio 2022/2026 with C++ and ATL, plus 7-zip:
 
 ```powershell
 .\bootstrap.ps1

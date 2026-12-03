@@ -37,6 +37,9 @@ jobs:
           }
           "version=$version" >> $env:GITHUB_OUTPUT
 
+      - name: Test dependency extraction
+        run: .\tests\bootstrap.ps1
+
       - name: Fetch SDK and WTL
         run: .\bootstrap.ps1
 
