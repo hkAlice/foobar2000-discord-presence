@@ -2,6 +2,7 @@
 
 #include <string>
 #include <unordered_map>
+#include <functional>
 
 namespace dpresence {
 
@@ -12,7 +13,8 @@ class ArtworkCache {
 public:
     // Blocking network call - worker thread only. Returns an empty string when
     // no cover was found.
-    std::string lookup(const std::string& artist, const std::string& album, const std::string& title);
+    std::string lookup(const std::string& artist, const std::string& album, const std::string& title,
+                       const std::function<bool()>& cancelled);
 
     void clear();
 

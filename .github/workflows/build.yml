@@ -1,0 +1,85 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check version
+        id: version
+        run: |
+          $version = .\scripts\get-version.ps1
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
+            throw "Tag must match version.h (v$version)."
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Fetch SDK and WTL
+        run: .\bootstrap.ps1
+
+      - name: Build x86 and x64
+        id: package
+        run: |
+          $package = .\build.ps1 -PlatformToolset v143
+          "directory=$($package.ReleaseDirectory)" >> $env:GITHUB_OUTPUT
+
+      - name: Test both architectures
+        run: |
+          foreach ($arch in 'x86', 'x64') {
+            .\tests\run.ps1 -Architecture $arch
+            .\tests\ipc.ps1 -Architecture $arch
+            .\tests\layout.ps1 -Architecture $arch
+          }
+          .\tests\package.ps1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: foobar2000-discord-presence
+          path: ${{ steps.package.outputs.directory }}/*
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - name: Download checked package
+        run: gh run download "$GITHUB_RUN_ID" --name foobar2000-discord-presence --dir release-assets
+
+      - name: Publish release
+        run: >-
+          gh release create "$RELEASE_TAG"
+          release-assets/*.fb2k-component release-assets/SHA256SUMS.txt
+          --verify-tag --title "$RELEASE_TAG"
+          --notes-file release-assets/RELEASE_NOTES.md

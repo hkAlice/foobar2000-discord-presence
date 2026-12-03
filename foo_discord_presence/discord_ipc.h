@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "presence_worker.h"
 
 namespace dpresence {
 
@@ -10,9 +11,10 @@ namespace dpresence {
 // discord-ipc-9. Frames are a 4-byte little-endian opcode, a 4-byte little-endian
 // payload length, then UTF-8 JSON. Only the handshake and SET_ACTIVITY are needed
 // to publish a rich presence, so no Discord library is required.
-class DiscordIpc {
+class DiscordIpc : public PresenceTransport {
 public:
-    DiscordIpc() = default;
+    explicit DiscordIpc(std::function<void(const std::string&)> reportError = {},
+                        std::string pipePrefix = "\\\\.\\pipe\\discord-ipc-");
     ~DiscordIpc();
 
     DiscordIpc(const DiscordIpc&) = delete;
@@ -29,6 +31,7 @@ public:
     // Drains anything Discord sent us and answers PINGs. Returns false if the
     // connection has dropped, which is how a closed client is noticed.
     bool poll();
+    std::string status() const override { return m_status; }
 
 private:
     enum Opcode : uint32_t {
@@ -41,10 +44,16 @@ private:
 
     bool write_frame(uint32_t opcode, const std::string& payload);
     bool read_frame(uint32_t& opcode, std::string& payload, unsigned timeoutMs);
-    bool read_exact(void* buffer, uint32_t bytes, unsigned timeoutMs);
+    void fail(const std::string& message);
 
     void* m_pipe = nullptr;  // HANDLE
     uint64_t m_nonce = 0;
+    std::string m_received;
+    std::string m_status = "Not connected";
+    std::string m_pipePrefix;
+    std::string m_pendingNonce;
+    bool m_pendingClear = false;
+    std::function<void(const std::string&)> m_reportError;
 };
 
 } // namespace dpresence

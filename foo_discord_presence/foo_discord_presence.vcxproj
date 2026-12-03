@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
     <ProjectConfiguration Include="Debug|x64">
       <Configuration>Debug</Configuration>
       <Platform>x64</Platform>
@@ -37,7 +45,8 @@
   <ItemDefinitionGroup>
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
-      <LanguageStandard>stdcpp17</LanguageStandard>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <AdditionalIncludeDirectories>$(ProjectDir);$(SolutionDir)sdk\foobar2000;$(SolutionDir)sdk;$(SolutionDir)wtl\lib\native\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>_WINDLL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -51,7 +60,7 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>$(SolutionDir)sdk\foobar2000\shared\shared-$(Platform).lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>$(SolutionDir)sdk\foobar2000\shared\shared-$(Platform).lib;winmm.lib;ole32.lib;shell32.lib;uuid.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
@@ -78,18 +87,28 @@
     <ClCompile Include="artwork.cpp" />
     <ClCompile Include="config.cpp" />
     <ClCompile Include="discord_ipc.cpp" />
+    <ClCompile Include="folder_filter.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="preferences.cpp" />
     <ClCompile Include="presence.cpp" />
+    <ClCompile Include="presence_model.cpp" />
+    <ClCompile Include="presence_worker.cpp" />
+    <ClCompile Include="preview.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="artwork.h" />
     <ClInclude Include="config.h" />
     <ClInclude Include="discord_ipc.h" />
+    <ClInclude Include="folder_filter.h" />
     <ClInclude Include="json.h" />
     <ClInclude Include="presence.h" />
+    <ClInclude Include="presence_model.h" />
+    <ClInclude Include="presence_worker.h" />
+    <ClInclude Include="preview.h" />
+    <ClInclude Include="preferences_layout.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="stdafx.h" />
+    <ClInclude Include="version.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="foo_discord_presence.rc" />

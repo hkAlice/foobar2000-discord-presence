@@ -8,4 +8,10 @@
   <PropertyGroup>
     <IncludePath>$(MSBuildThisFileDirectory)wtl\lib\native\include;$(IncludePath)</IncludePath>
   </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)' == 'Release' Or '$(Configuration)' == 'Release FB2K'">
+    <ClCompile>
+      <!-- Embed compiler symbols so builds do not need a shared PDB server. -->
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+    </ClCompile>
+  </ItemDefinitionGroup>
 </Project>

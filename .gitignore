@@ -1,6 +1,11 @@
 # Build output
 /build/
 /x64/
+/Win32/
+/Release/
+/Release FB2K/
+/Debug/
+/Debug FB2K/
 *.user
 *.aps
 *.ilk

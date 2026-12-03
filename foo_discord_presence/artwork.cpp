@@ -139,7 +139,8 @@ void ArtworkCache::clear() {
 }
 
 std::string ArtworkCache::lookup(const std::string& artist, const std::string& album,
-                                 const std::string& title) {
+                                 const std::string& title, const std::function<bool()>& cancelled) {
+    if (cancelled()) return {};
     // Prefer an album search; fall back to the track when the file has no album tag.
     const bool albumSearch = !album.empty();
     const std::string subject = albumSearch ? album : title;
@@ -154,7 +155,9 @@ std::string ArtworkCache::lookup(const std::string& artist, const std::string& a
     terms += subject;
 
     std::string url = lookup_itunes(terms, albumSearch);
+    if (cancelled()) return {};
     if (url.empty()) url = lookup_deezer(terms, albumSearch);
+    if (cancelled()) return {};
 
     if (url.empty()) {
         log("no cover found for '%s'", terms.c_str());

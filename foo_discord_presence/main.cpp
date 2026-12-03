@@ -1,10 +1,11 @@
 #include "stdafx.h"
+#include "version.h"
 
 DECLARE_COMPONENT_VERSION(
     "Discord Rich Presence (now playing)",
-    "1.0.1",
+    DPRESENCE_VERSION,
     "Shows the currently playing foobar2000 track on your Discord profile:\n"
-    "title, artist, a live progress bar, audio quality and album art.\n"
+    "title, artist, progress and album art, with folder and title-format filters.\n"
     "\n"
     "Configure under Preferences > Tools > Discord Presence.\n"
 );
