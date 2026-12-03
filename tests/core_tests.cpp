@@ -10,6 +10,8 @@ using namespace dpresence;
 using namespace std::chrono_literals;
 #define CHECK(condition) do { if (!(condition)) throw std::runtime_error(#condition); } while (0)
 
+void artwork_tests();
+
 namespace {
 Snapshot playing(const char* title = "Track") {
     Snapshot track;
@@ -434,6 +436,7 @@ int main() {
     try {
         filters(); std::cout << "PASS folder rules\n";
         presentation(); std::cout << "PASS activity presentation\n";
+        artwork_tests(); std::cout << "PASS artwork matching, fallbacks, Unicode, cache, cancellation, rate limiting\n";
         artwork_transitions(); std::cout << "PASS artwork swap, miss, timeout, rapid skips, offline artwork\n";
         clearing_during_transition(); std::cout << "PASS stop, filters, pause, disable during track transition\n";
         clearing_during_artwork(); std::cout << "PASS clear during artwork / stale result\n";

@@ -85,6 +85,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="artwork.cpp" />
+    <ClCompile Include="artwork_catalogue.cpp" />
     <ClCompile Include="config.cpp" />
     <ClCompile Include="discord_ipc.cpp" />
     <ClCompile Include="folder_filter.cpp" />
@@ -101,6 +102,7 @@
     <ClInclude Include="discord_ipc.h" />
     <ClInclude Include="folder_filter.h" />
     <ClInclude Include="json.h" />
+    <ClInclude Include="json_reader.h" />
     <ClInclude Include="presence.h" />
     <ClInclude Include="presence_model.h" />
     <ClInclude Include="presence_worker.h" />

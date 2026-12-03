@@ -11,7 +11,7 @@ FONT 8, "Microsoft Sans Serif", 400, 0, 0x0
 BEGIN
     CONTROL         "Enable presence",IDC_ENABLED,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,8,150,10
-    CONTROL         "Online album art (iTunes / Deezer)",IDC_SHOWART,
+    CONTROL         "Online album art",IDC_SHOWART,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,27,230,10
     PUSHBUTTON      "Preview...",IDC_PREVIEW,203,6,60,16
     CONTROL         "",IDC_SETTINGS_TABS,"SysTabControl32",WS_TABSTOP,7,47,256,192

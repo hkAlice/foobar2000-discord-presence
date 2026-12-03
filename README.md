@@ -44,8 +44,9 @@ Optionally, create a new Discord app ID: [Discord Developer Portal](https://disc
 
 ## Privacy and artwork
 
-**Online album art is enabled by default.** It sends artist and album (or title
-when album is missing) to iTunes Search, falling back to Deezer, then cached.
+**Online album art is enabled by default and cached.** It checks iTunes and Deezer by artist
+and album, then tries the track title. Tagged albums can also fall back to
+MusicBrainz and Cover Art Archive.
 
 ## Build
 

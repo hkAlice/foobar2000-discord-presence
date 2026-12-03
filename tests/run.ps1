@@ -11,6 +11,7 @@ try {
     $source = Join-Path $projectRoot 'foo_discord_presence'
     & cl.exe /nologo /EHsc /std:c++17 /W4 /WX /utf-8 /DUNICODE /D_UNICODE "/I$source" `
         (Join-Path $PSScriptRoot 'core_tests.cpp') (Join-Path $source 'folder_filter.cpp') `
+        (Join-Path $PSScriptRoot 'artwork_tests.cpp') (Join-Path $source 'artwork_catalogue.cpp') `
         (Join-Path $source 'presence_model.cpp') (Join-Path $source 'presence_worker.cpp') /Fe:core_tests.exe
     if ($LASTEXITCODE -ne 0) { throw 'Test build failed.' }
     Assert-TestArchitecture (Join-Path $testOutput 'core_tests.exe') $Architecture
