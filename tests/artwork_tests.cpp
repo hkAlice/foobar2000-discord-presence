@@ -62,7 +62,9 @@ const char* covers = R"({"images":[
 
 void structured_json() {
     json::Value value;
-    CHECK(json::parse(R"({"artist":"Bj\u00f6rk \u732b \ud83c\udfb5","nested":{"artist":"Other"},"ok":true,"n":-1.25e+3})", value));
+    // VS 2022's legacy preprocessor mishandles surrogate escapes in raw macro args
+    const auto unicode = R"({"artist":"Bj\u00f6rk \u732b \ud83c\udfb5","nested":{"artist":"Other"},"ok":true,"n":-1.25e+3})";
+    CHECK(json::parse(unicode, value));
     CHECK(value["artist"].text() == u8"Björk 猫 🎵");
     CHECK(value["nested"]["artist"].text() == "Other");
     CHECK(value["ok"].is_true());
